@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Coloring Book Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --pink:   #FF6B9D;
+    --yellow: #FFD23F;
+    --teal:   #0CC5C5;
+    --purple: #7B5EA7;
+    --coral:  #FF7043;
+    --bg:     #FFF9F0;
+    --card:   #FFFFFF;
+    --text:   #2D2A3E;
+    --muted:  #8B88A0;
+    --border: #E8E4F5;
+    --radius: 18px;
+    --shadow: 0 8px 32px rgba(123,94,167,.13);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px 80px;
+    overflow-x: hidden;
+  }
+
+  /* ── Decorative blobs ── */
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+  }
+  body::before {
+    width: 420px; height: 420px;
+    background: radial-gradient(circle, #FFD23F44 0%, transparent 70%);
+    top: -120px; left: -100px;
+  }
+  body::after {
+    width: 380px; height: 380px;
+    background: radial-gradient(circle, #FF6B9D33 0%, transparent 70%);
+    bottom: -80px; right: -80px;
+  }
+
+  .wrap {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 640px;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .emoji-row {
+    font-size: 2.4rem;
+    letter-spacing: 6px;
+    margin-bottom: 10px;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+  }
+  header h1 {
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  header h1 span {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: .95rem;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 2px solid var(--border);
+    padding: 36px 32px 32px;
+    animation: slideUp .5s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Section label ── */
+  .section-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    margin-top: 28px;
+  }
+  .section-title:first-of-type { margin-top: 0; }
+
+  /* ── Field groups ── */
+  .field { margin-bottom: 18px; }
+  label {
+    display: block;
+    font-size: .88rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  label .hint {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: .8rem;
+    margin-left: 4px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="url"],
+  select, textarea {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    font-family: 'Nunito', sans-serif;
+    font-size: .95rem;
+    color: var(--text);
+    background: #FAFAFA;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+    outline: none;
+    appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px #7B5EA722;
+    background: #fff;
+  }
+
+  /* ── Two-column grid ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* ── Pill age selector ── */
+  .age-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  .age-pill {
+    flex: 1 1 calc(25% - 8px);
+    min-width: 80px;
+    text-align: center;
+    padding: 11px 8px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    font-family: 'Baloo 2', cursive;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: #FAFAFA;
+    transition: all .18s;
+    user-select: none;
+  }
+  .age-pill:hover { border-color: var(--purple); color: var(--purple); background: #F3EFFF; }
+  .age-pill.active {
+    background: var(--purple);
+    border-color: var(--purple);
+    color: #fff;
+    box-shadow: 0 4px 14px #7B5EA744;
+  }
+  input[name="age_group"] { display: none; }
+
+  /* ── Theme chips ── */
+  .theme-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .theme-chip {
+    padding: 9px 16px;
+    border-radius: 40px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    font-size: .85rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: #FAFAFA;
+    transition: all .18s;
+    user-select: none;
+  }
+  .theme-chip:hover { border-color: var(--pink); color: var(--pink); background: #FFF0F6; }
+  .theme-chip.active {
+    background: var(--pink);
+    border-color: var(--pink);
+    color: #fff;
+    box-shadow: 0 4px 14px #FF6B9D44;
+  }
+  .theme-custom { margin-top: 10px; }
+
+  /* ── Size select with preview ── */
+  .size-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .size-card {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: all .18s;
+    user-select: none;
+  }
+  .size-card:hover { border-color: var(--teal); background: #F0FEFE; }
+  .size-card.active { border-color: var(--teal); background: #E0FAFA; }
+  .size-card .label { font-weight: 800; font-size: .9rem; color: var(--text); }
+  .size-card .sub   { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .size-card .thumb {
+    width: 28px; height: 36px;
+    border: 2px solid currentColor;
+    color: var(--muted);
+    border-radius: 3px;
+    float: right;
+    margin-top: 2px;
+  }
+  .size-card.active .thumb { color: var(--teal); }
+  input[name="size_px"] { display: none; }
+
+  /* ── Page count slider ── */
+  .slider-row {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 6px;
+    background: var(--border);
+    border-radius: 10px;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    background-image: linear-gradient(var(--teal), var(--teal));
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+  }
+  .slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    background: var(--teal);
+    border-radius: 50%;
+    box-shadow: 0 2px 8px #0CC5C544;
+    cursor: pointer;
+  }
+  .slider-val {
+    font-family: 'Baloo 2', cursive;
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: var(--teal);
+    min-width: 48px;
+    text-align: center;
+  }
+
+  /* ── Webhook field ── */
+  .webhook-wrap {
+    position: relative;
+  }
+  .webhook-wrap input { padding-right: 42px; }
+  .lock-icon {
+    position: absolute;
+    right: 14px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 28px 0;
+  }
+
+  /* ── Submit button ── */
+  .btn-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 18px 24px;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Baloo 2', cursive;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, var(--pink) 0%, var(--purple) 100%);
+    box-shadow: 0 6px 24px #FF6B9D44;
+    transition: transform .15s, box-shadow .15s, opacity .15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-trigger::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.18) 0%, transparent 60%);
+  }
+  .btn-trigger:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px #FF6B9D55; }
+  .btn-trigger:active:not(:disabled) { transform: translateY(0); }
+  .btn-trigger:disabled { opacity: .6; cursor: not-allowed; }
+
+  /* ── Loading state ── */
+  .spinner {
+    width: 20px; height: 20px;
+    border: 3px solid rgba(255,255,255,.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading .spinner { display: block; }
+  .loading .btn-text { display: none; }
+  .loading .btn-icon { display: none; }
+
+  /* ── Toast / Status messages ── */
+  .toast-area { margin-top: 18px; }
+  .toast {
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: .9rem;
+    font-weight: 700;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    animation: fadeIn .3s ease both;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform: none; } }
+  .toast.success { background: #EAFAF1; color: #1E8449; border: 2px solid #A9DFBF; }
+  .toast.error   { background: #FDEDEC; color: #C0392B; border: 2px solid #F1948A; }
+  .toast.info    { background: #EBF5FB; color: #1A5276; border: 2px solid #AED6F1; }
+  .toast-icon { font-size: 1.1rem; flex-shrink: 0; }
+  .toast-body { flex: 1; line-height: 1.5; }
+  .toast-body strong { display: block; margin-bottom: 2px; }
+  .toast-body pre {
+    font-size: .78rem;
+    font-weight: 400;
+    margin-top: 6px;
+    overflow-x: auto;
+    background: rgba(0,0,0,.06);
+    padding: 8px;
+    border-radius: 6px;
+    font-family: monospace;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* ── In-progress banner ── */
+  .in-progress-banner {
+    display: none;
+    align-items: flex-start;
+    gap: 14px;
+    background: linear-gradient(135deg, #FFF8E1, #FFF3CD);
+    border: 2px solid #FFD23F;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    animation: slideUp .4s cubic-bezier(.22,1,.36,1) both;
+  }
+  .in-progress-banner.visible { display: flex; }
+  .in-progress-banner .pulse {
+    width: 14px; height: 14px;
+    background: #FF9800;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 3px;
+    box-shadow: 0 0 0 0 rgba(255,152,0,.5);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(255,152,0,.5); }
+    70%  { box-shadow: 0 0 0 10px rgba(255,152,0,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,152,0,0); }
+  }
+  .in-progress-banner .banner-body { flex: 1; }
+  .in-progress-banner .banner-title {
+    font-family: 'Baloo 2', cursive;
+    font-weight: 800; font-size: 1rem;
+    color: #7A5800;
+    margin-bottom: 3px;
+  }
+  .in-progress-banner .banner-meta {
+    font-size: .82rem; color: #A07020; line-height: 1.5;
+  }
+  .in-progress-banner .banner-meta strong { color: #5A3D00; }
+  .btn-done {
+    margin-top: 12px;
+    padding: 9px 18px;
+    border-radius: 10px;
+    border: 2px solid #FF9800;
+    background: transparent;
+    color: #A05000;
+    font-family: 'Baloo 2', cursive;
+    font-weight: 700;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .btn-done:hover { background: #FF9800; color: #fff; }
+
+  /* Form-lock overlay state */
+  .form-locked .age-pill,
+  .form-locked .theme-chip,
+  .form-locked .size-card,
+  .form-locked input[type="range"],
+  .form-locked input[type="text"],
+  .form-locked input[type="url"],
+  .form-locked input[type="number"] {
+    pointer-events: none;
+    opacity: .45;
+    filter: grayscale(.4);
+  }
+
+  /* ── Payload preview ── */
+  details {
+    margin-top: 24px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  summary {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--muted);
+    user-select: none;
+  }
+  summary:hover { color: var(--purple); }
+  details pre {
+    padding: 12px 16px;
+    font-size: .8rem;
+    color: var(--text);
+    background: #F8F6FF;
+    overflow-x: auto;
+    font-family: monospace;
+    white-space: pre-wrap;
+    word-break: break-all;
+    border-top: 2px dashed var(--border);
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="emoji-row">🎨 📖 ✏️</div>
+    <h1>Coloring Book<br/><span>Generator</span></h1>
+    <p>Configure your n8n workflow and launch image generation</p>
+  </header>
+
+  <div class="card">
+
+    <!-- ── In-progress banner ── -->
+    <div class="in-progress-banner" id="inProgressBanner">
+      <div class="pulse"></div>
+      <div class="banner-body">
+        <div class="banner-title">⏳ Coloring Book in Progress</div>
+        <div class="banner-meta">
+          Started: <strong id="bannerStartTime">—</strong><br/>
+          Settings: <strong id="bannerSettings">—</strong><br/>
+          A new book can only be started once this one completes.
+        </div>
+        <button class="btn-done" onclick="markComplete()">✅ Mark as Complete — Start New Book</button>
+      </div>
+    </div>
+
+    <!-- ── Age Group ── -->
+    <div class="section-title">👧 Age Group</div>
+    <div class="field">
+      <div class="age-pills" id="agePills">
+        <div class="age-pill active" data-val="4-6">4–6 yrs</div>
+        <div class="age-pill" data-val="7-9">7–9 yrs</div>
+        <div class="age-pill" data-val="10-12">10–12 yrs</div>
+        <div class="age-pill" data-val="13+">13+ yrs</div>
+      </div>
+      <input type="hidden" name="age_group" id="ageGroupInput" value="4-6"/>
+    </div>
+
+    <!-- ── Theme ── -->
+    <div class="section-title" style="margin-top:24px;">🌈 Theme</div>
+    <div class="field">
+      <div class="theme-chips" id="themeChips">
+        <div class="theme-chip active" data-val="mandala">🔮 Mandala</div>
+        <div class="theme-chip" data-val="animals">🐾 Animals</div>
+        <div class="theme-chip" data-val="nature">🌿 Nature</div>
+        <div class="theme-chip" data-val="vehicles">🚗 Vehicles</div>
+        <div class="theme-chip" data-val="fantasy">🦄 Fantasy</div>
+        <div class="theme-chip" data-val="space">🚀 Space</div>
+        <div class="theme-chip" data-val="custom">✏️ Custom…</div>
+      </div>
+      <div class="theme-custom" id="themeCustomWrap" style="display:none;">
+        <input type="text" id="themeCustomInput" placeholder="e.g. underwater adventure, dinosaurs…"/>
+      </div>
+      <input type="hidden" name="theme" id="themeInput" value="mandala"/>
+    </div>
+
+    <!-- ── Page Count ── -->
+    <div class="section-title" style="margin-top:24px;">📄 Page Count</div>
+    <div class="field">
+      <div class="slider-row">
+        <input type="range" id="pageSlider" min="10" max="100" step="5" value="60"/>
+        <div class="slider-val" id="pageVal">60</div>
+      </div>
+      <input type="hidden" name="page_count" id="pageCountInput" value="60"/>
+    </div>
+
+    <!-- ── Page Size ── -->
+    <div class="section-title" style="margin-top:24px;">📐 Page Size</div>
+    <div class="field">
+      <div class="size-options" id="sizeOptions">
+        <div class="size-card active" data-val="2550x3300">
+          <div class="thumb"></div>
+          <div class="label">Letter</div>
+          <div class="sub">2550 × 3300 px — 8.5" × 11"</div>
+        </div>
+        <div class="size-card" data-val="2480x3508">
+          <div class="thumb"></div>
+          <div class="label">A4</div>
+          <div class="sub">2480 × 3508 px — ISO standard</div>
+        </div>
+        <div class="size-card" data-val="2550x2550">
+          <div class="thumb" style="width:28px;height:28px;"></div>
+          <div class="label">Square</div>
+          <div class="sub">2550 × 2550 px — 8.5" × 8.5"</div>
+        </div>
+        <div class="size-card" data-val="custom">
+          <div class="thumb" style="border-style:dashed;"></div>
+          <div class="label">Custom</div>
+          <div class="sub">Enter your own dimensions</div>
+        </div>
+      </div>
+      <div id="sizeCustomWrap" style="display:none; margin-top:10px;">
+        <input type="text" id="sizeCustomInput" placeholder="e.g. 1800x2400"/>
+      </div>
+      <input type="hidden" name="size_px" id="sizePxInput" value="2550x3300"/>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Webhook URL ── -->
+    <div class="section-title">🔗 n8n Webhook URL</div>
+    <div class="field">
+      <label for="webhookUrl">Webhook endpoint <span class="hint">(replace Manual Trigger with Webhook node)</span></label>
+      <div class="webhook-wrap">
+        <input type="url" id="webhookUrl"
+          placeholder="https://your-n8n-instance.com/webhook/your-id"
+          autocomplete="off" spellcheck="false"/>
+        <span class="lock-icon">🔒</span>
+      </div>
+    </div>
+
+    <!-- ── Trigger ── -->
+    <button class="btn-trigger" id="triggerBtn" onclick="triggerWorkflow()">
+      <span class="btn-icon">🚀</span>
+      <span class="btn-text">Launch Coloring Book Workflow</span>
+      <div class="spinner"></div>
+    </button>
+
+    <div class="toast-area" id="toastArea"></div>
+
+    <!-- ── Payload Preview ── -->
+    <details id="payloadDetails">
+      <summary>👁 Preview JSON payload</summary>
+      <pre id="payloadPreview">{}</pre>
+    </details>
+
+  </div><!-- /card -->
+</div><!-- /wrap -->
+
+<script>
+  /* ══════════════════════════════════════════
+     LOCK SYSTEM — persists across page reloads
+     via localStorage
+  ══════════════════════════════════════════ */
+  const LOCK_KEY = 'cb_workflow_lock';
+
+  function getLock() {
+    try { return JSON.parse(localStorage.getItem(LOCK_KEY)); } catch { return null; }
+  }
+  function setLock(payload) {
+    localStorage.setItem(LOCK_KEY, JSON.stringify({
+      startedAt: new Date().toISOString(),
+      payload
+    }));
+  }
+  function clearLock() {
+    localStorage.removeItem(LOCK_KEY);
+  }
+
+  function applyLockUI(lock) {
+    const banner = document.getElementById('inProgressBanner');
+    const btn    = document.getElementById('triggerBtn');
+    const card   = document.querySelector('.card');
+
+    if (lock) {
+      // Format start time nicely
+      const d = new Date(lock.startedAt);
+      const timeStr = d.toLocaleString(undefined, {
+        month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+      const p = lock.payload;
+      document.getElementById('bannerStartTime').textContent = timeStr;
+      document.getElementById('bannerSettings').textContent =
+        `Theme: ${p.theme} · Ages ${p.age_group} · ${p.page_count} pages · ${p.size_px}`;
+
+      banner.classList.add('visible');
+      btn.disabled = true;
+      btn.querySelector('.btn-text').textContent = '🔒 Workflow Already Running…';
+      card.classList.add('form-locked');
+    } else {
+      banner.classList.remove('visible');
+      btn.disabled = false;
+      btn.querySelector('.btn-text').textContent = 'Launch Coloring Book Workflow';
+      card.classList.remove('form-locked');
+    }
+  }
+
+  function markComplete() {
+    clearLock();
+    applyLockUI(null);
+    document.getElementById('toastArea').innerHTML = '';
+    showToast('success', '✅', 'Ready for a new book!',
+      'The previous workflow has been marked complete. Configure your next book below.');
+  }
+
+  /* ── Init lock state on page load ── */
+  document.addEventListener('DOMContentLoaded', () => {
+    applyLockUI(getLock());
+  });
+
+  /* ────────── Age pills ────────── */
+  document.querySelectorAll('#agePills .age-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      if (getLock()) return; // locked
+      document.querySelectorAll('#agePills .age-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      document.getElementById('ageGroupInput').value = pill.dataset.val;
+      updatePreview();
+    });
+  });
+
+  /* ────────── Theme chips ────────── */
+  document.querySelectorAll('#themeChips .theme-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      if (getLock()) return;
+      document.querySelectorAll('#themeChips .theme-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      const val = chip.dataset.val;
+      const isCustom = val === 'custom';
+      document.getElementById('themeCustomWrap').style.display = isCustom ? 'block' : 'none';
+      document.getElementById('themeInput').value = isCustom
+        ? (document.getElementById('themeCustomInput').value || '')
+        : val;
+      updatePreview();
+    });
+  });
+  document.getElementById('themeCustomInput').addEventListener('input', e => {
+    document.getElementById('themeInput').value = e.target.value;
+    updatePreview();
+  });
+
+  /* ────────── Page count slider ────────── */
+  const slider = document.getElementById('pageSlider');
+  slider.addEventListener('input', () => {
+    const v = slider.value;
+    document.getElementById('pageVal').textContent = v;
+    document.getElementById('pageCountInput').value = v;
+    const pct = (v - slider.min) / (slider.max - slider.min) * 100;
+    slider.style.backgroundSize = pct + '% 100%';
+    updatePreview();
+  });
+  (() => {
+    const v = slider.value, pct = (v - slider.min) / (slider.max - slider.min) * 100;
+    slider.style.backgroundSize = pct + '% 100%';
+  })();
+
+  /* ────────── Size cards ────────── */
+  document.querySelectorAll('#sizeOptions .size-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (getLock()) return;
+      document.querySelectorAll('#sizeOptions .size-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      const val = card.dataset.val;
+      const isCustom = val === 'custom';
+      document.getElementById('sizeCustomWrap').style.display = isCustom ? 'block' : 'none';
+      document.getElementById('sizePxInput').value = isCustom
+        ? (document.getElementById('sizeCustomInput').value || '')
+        : val;
+      updatePreview();
+    });
+  });
+  document.getElementById('sizeCustomInput').addEventListener('input', e => {
+    document.getElementById('sizePxInput').value = e.target.value;
+    updatePreview();
+  });
+
+  /* ────────── Payload preview ────────── */
+  function getPayload() {
+    return {
+      theme:      document.getElementById('themeInput').value.trim(),
+      age_group:  document.getElementById('ageGroupInput').value,
+      page_count: document.getElementById('pageCountInput').value,
+      size_px:    document.getElementById('sizePxInput').value.trim(),
+    };
+  }
+  function updatePreview() {
+    document.getElementById('payloadPreview').textContent =
+      JSON.stringify(getPayload(), null, 2);
+  }
+  updatePreview();
+
+  /* ────────── Toast helper ────────── */
+  function showToast(type, icon, title, body, codeBlock) {
+    const area = document.getElementById('toastArea');
+    area.innerHTML = '';
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `
+      <span class="toast-icon">${icon}</span>
+      <div class="toast-body">
+        <strong>${title}</strong>
+        ${body}
+        ${codeBlock ? `<pre>${escHtml(codeBlock)}</pre>` : ''}
+      </div>`;
+    area.appendChild(t);
+  }
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ────────── Trigger ────────── */
+  async function triggerWorkflow() {
+    // Double-check lock (button should already be disabled, but safety net)
+    if (getLock()) {
+      showToast('error','🔒','Workflow already running',
+        'Wait for the current coloring book to finish before starting a new one.');
+      return;
+    }
+
+    const url     = document.getElementById('webhookUrl').value.trim();
+    const btn     = document.getElementById('triggerBtn');
+    const payload = getPayload();
+
+    if (!url) {
+      showToast('error','⚠️','Missing webhook URL',
+        'Please paste your n8n Webhook node URL above.');
+      document.getElementById('webhookUrl').focus();
+      return;
+    }
+    if (!payload.theme) {
+      showToast('error','⚠️','Theme required',
+        'Please select or type a theme before launching.');
+      return;
+    }
+    if (payload.size_px === 'custom' || !payload.size_px) {
+      showToast('error','⚠️','Page size required',
+        'Please enter a custom size (e.g. 1800x2400).');
+      return;
+    }
+
+    // Loading state
+    btn.classList.add('loading');
+    btn.disabled = true;
+    showToast('info','⏳','Sending to n8n…',
+      'Your workflow is being triggered. This may take a moment.');
+
+    try {
+      const res = await fetch(url, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload),
+      });
+      const text = await res.text();
+
+      if (res.ok) {
+        // ✅ SUCCESS — acquire the lock
+        setLock(payload);
+        applyLockUI(getLock());
+        showToast('success','🎉','Workflow triggered!',
+          `n8n accepted the request (HTTP ${res.status}). Your coloring book is generating.<br/>
+           <em style="font-size:.8rem;font-weight:400;">When it's done, click "Mark as Complete" above to unlock.</em>`,
+          text.length < 600 ? text : text.slice(0,600) + '\n…(truncated)');
+      } else {
+        // ❌ n8n rejected — don't lock
+        showToast('error','❌',`n8n returned HTTP ${res.status}`,
+          'The workflow rejected the request. Check your webhook URL and n8n config.',
+          text.slice(0, 400));
+        btn.classList.remove('loading');
+        btn.disabled = false;
+      }
+    } catch (err) {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      if (err.name === 'TypeError') {
+        showToast('error','🌐','CORS or network error',
+          'The browser blocked the request (likely CORS). Options:<br/>'
+          + '• Enable CORS on your n8n webhook node<br/>'
+          + '• Use a proxy or call from your server<br/>'
+          + '• Use n8n Cloud (CORS enabled by default)',
+          err.message);
+      } else {
+        showToast('error','❌','Unexpected error', '', err.message);
+      }
+    }
+  }
+
+  document.getElementById('webhookUrl').addEventListener('input', updatePreview);
+</script>
+</body>
+</html>
